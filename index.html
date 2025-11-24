@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Boxing Round Timer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            transition: background-color 0.5s ease;
+            background-color: #2c3e50;
+        }
+
+        body.round {
+            background-color: #27ae60;
+        }
+
+        body.warning {
+            background-color: #f39c12;
+        }
+
+        body.rest {
+            background-color: #e74c3c;
+        }
+
+        .container {
+            text-align: center;
+            padding: 2rem;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            min-width: 400px;
+        }
+
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 1rem;
+            font-size: 2.5rem;
+        }
+
+        .status {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #34495e;
+            margin-bottom: 1rem;
+            min-height: 2rem;
+        }
+
+        .timer {
+            font-size: 6rem;
+            font-weight: bold;
+            color: #2c3e50;
+            margin: 2rem 0;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 0.1em;
+        }
+
+        .round-counter {
+            font-size: 1.8rem;
+            color: #7f8c8d;
+            margin-bottom: 2rem;
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        .button-row {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+        }
+
+        button {
+            padding: 1rem 2rem;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-width: 150px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .start-btn {
+            background-color: #27ae60;
+            color: white;
+        }
+
+        .start-btn:hover {
+            background-color: #229954;
+        }
+
+        .stop-btn {
+            background-color: #e74c3c;
+            color: white;
+        }
+
+        .stop-btn:hover {
+            background-color: #c0392b;
+        }
+
+        .reset-btn {
+            background-color: #3498db;
+            color: white;
+        }
+
+        .reset-btn:hover {
+            background-color: #2980b9;
+        }
+
+        .config {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .config label {
+            font-size: 1.1rem;
+            color: #34495e;
+            font-weight: bold;
+        }
+
+        .config select {
+            padding: 0.5rem 1rem;
+            font-size: 1.1rem;
+            border: 2px solid #3498db;
+            border-radius: 5px;
+            background-color: white;
+            cursor: pointer;
+        }
+
+        .config select:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                min-width: 90%;
+                padding: 1.5rem;
+            }
+
+            h1 {
+                font-size: 2rem;
+            }
+
+            .timer {
+                font-size: 4rem;
+            }
+
+            button {
+                min-width: 120px;
+                padding: 0.8rem 1.5rem;
+                font-size: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Boxing Round Timer</h1>
+
+        <div class="config">
+            <label for="round-duration">Round Duration:</label>
+            <select id="round-duration">
+                <option value="120">2 Minutes</option>
+                <option value="180" selected>3 Minutes</option>
+            </select>
+        </div>
+
+        <div class="status" id="status">Ready to Start</div>
+        <div class="timer" id="timer">3:00</div>
+        <div class="round-counter" id="round-counter">Round 1</div>
+
+        <div class="controls">
+            <div class="button-row">
+                <button class="start-btn" id="start-btn">Start</button>
+                <button class="stop-btn" id="stop-btn" style="display: none;">Stop</button>
+            </div>
+            <div class="button-row">
+                <button class="reset-btn" id="reset-btn">Reset</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Audio element for Taco Bell bong sound -->
+    <audio id="bell-sound" preload="auto">
+        <source src="taco_bell_bong.mp3" type="audio/mpeg">
+    </audio>
+
+    <script>
+        class BoxingTimer {
+            constructor() {
+                this.roundDuration = 180; // 3 minutes default
+                this.restDuration = 60;   // 1 minute
+                this.warningTime = 30;     // 30 seconds warning
+
+                this.currentRound = 1;
+                this.timeRemaining = this.roundDuration;
+                this.isRound = true;
+                this.isRunning = false;
+                this.intervalId = null;
+                this.hasPlayedWarning = false;
+
+                this.audioContext = null;
+                this.bellSound = document.getElementById('bell-sound');
+
+                this.elements = {
+                    timer: document.getElementById('timer'),
+                    status: document.getElementById('status'),
+                    roundCounter: document.getElementById('round-counter'),
+                    startBtn: document.getElementById('start-btn'),
+                    stopBtn: document.getElementById('stop-btn'),
+                    resetBtn: document.getElementById('reset-btn'),
+                    roundDuration: document.getElementById('round-duration'),
+                    body: document.body
+                };
+
+                this.initEventListeners();
+                this.updateDisplay();
+            }
+
+            initEventListeners() {
+                this.elements.startBtn.addEventListener('click', () => this.start());
+                this.elements.stopBtn.addEventListener('click', () => this.stop());
+                this.elements.resetBtn.addEventListener('click', () => this.reset());
+                this.elements.roundDuration.addEventListener('change', (e) => {
+                    this.roundDuration = parseInt(e.target.value);
+                    this.reset();
+                });
+            }
+
+            initAudioContext() {
+                if (!this.audioContext) {
+                    this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            }
+
+            playBell() {
+                // Play the Taco Bell bong sound
+                this.bellSound.currentTime = 0; // Reset to beginning
+                this.bellSound.play().catch(err => {
+                    console.log('Audio play failed:', err);
+                });
+            }
+
+            playBeep() {
+                this.initAudioContext();
+                const ctx = this.audioContext;
+                const now = ctx.currentTime;
+
+                const oscillator = ctx.createOscillator();
+                const gainNode = ctx.createGain();
+
+                oscillator.connect(gainNode);
+                gainNode.connect(ctx.destination);
+
+                oscillator.frequency.value = 1000;
+                oscillator.type = 'square';
+
+                gainNode.gain.setValueAtTime(0.2, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+
+                oscillator.start(now);
+                oscillator.stop(now + 0.15);
+            }
+
+            playWarningBeeps() {
+                this.playBeep();
+                setTimeout(() => this.playBeep(), 200);
+                setTimeout(() => this.playBeep(), 400);
+            }
+
+            start() {
+                if (this.isRunning) return;
+
+                this.isRunning = true;
+                this.elements.startBtn.style.display = 'none';
+                this.elements.stopBtn.style.display = 'inline-block';
+                this.elements.roundDuration.disabled = true;
+
+                // Play bell when starting a round
+                if (this.isRound) {
+                    this.playBell();
+                }
+
+                this.intervalId = setInterval(() => this.tick(), 1000);
+            }
+
+            stop() {
+                if (!this.isRunning) return;
+
+                this.isRunning = false;
+                this.elements.startBtn.style.display = 'inline-block';
+                this.elements.stopBtn.style.display = 'none';
+
+                if (this.intervalId) {
+                    clearInterval(this.intervalId);
+                    this.intervalId = null;
+                }
+            }
+
+            reset() {
+                this.stop();
+                this.currentRound = 1;
+                this.timeRemaining = this.roundDuration;
+                this.isRound = true;
+                this.hasPlayedWarning = false;
+                this.elements.roundDuration.disabled = false;
+                this.updateDisplay();
+            }
+
+            tick() {
+                this.timeRemaining--;
+
+                // Check for warning time (30 seconds left in round)
+                if (this.isRound && this.timeRemaining === this.warningTime && !this.hasPlayedWarning) {
+                    this.playWarningBeeps();
+                    this.hasPlayedWarning = true;
+                }
+
+                if (this.timeRemaining <= 0) {
+                    this.playBell();
+
+                    if (this.isRound) {
+                        // Switch to rest
+                        this.isRound = false;
+                        this.timeRemaining = this.restDuration;
+                        this.hasPlayedWarning = false;
+                    } else {
+                        // Switch to next round
+                        this.isRound = true;
+                        this.currentRound++;
+                        this.timeRemaining = this.roundDuration;
+                        this.hasPlayedWarning = false;
+                        this.playBell();
+                    }
+                }
+
+                this.updateDisplay();
+            }
+
+            updateDisplay() {
+                // Update timer display
+                const minutes = Math.floor(this.timeRemaining / 60);
+                const seconds = this.timeRemaining % 60;
+                this.elements.timer.textContent =
+                    `${minutes}:${seconds.toString().padStart(2, '0')}`;
+
+                // Update status and round counter
+                if (this.isRound) {
+                    this.elements.status.textContent = 'ROUND IN PROGRESS';
+                    this.elements.roundCounter.textContent = `Round ${this.currentRound}`;
+                } else {
+                    this.elements.status.textContent = 'REST PERIOD';
+                    this.elements.roundCounter.textContent = `Rest before Round ${this.currentRound + 1}`;
+                }
+
+                if (!this.isRunning) {
+                    this.elements.status.textContent = 'Ready to Start';
+                }
+
+                // Update background color
+                this.elements.body.className = '';
+                if (this.isRunning) {
+                    if (this.isRound) {
+                        if (this.timeRemaining <= this.warningTime) {
+                            this.elements.body.classList.add('warning');
+                        } else {
+                            this.elements.body.classList.add('round');
+                        }
+                    } else {
+                        this.elements.body.classList.add('rest');
+                    }
+                }
+            }
+        }
+
+        // Initialize the timer when page loads
+        const timer = new BoxingTimer();
+    </script>
+</body>
+</html>
