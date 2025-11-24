@@ -19,7 +19,13 @@ A simple, self-contained web application that functions as a boxing round timer 
 
 ## Quick Start
 
-### Using Docker Compose (Recommended)
+### Live Demo (GitHub Pages)
+
+Access the live version at: **[https://mboylevt.github.io/boxing-timer/](https://mboylevt.github.io/boxing-timer/)**
+
+No installation required - just click and start training!
+
+### Using Docker Compose
 
 1. Build and start the container:
 ```bash
@@ -70,7 +76,32 @@ Simply open `index.html` in any modern web browser.
 
 ## Deployment Notes
 
-### Port Configuration
+### GitHub Pages Deployment
+
+To deploy your own version to GitHub Pages:
+
+1. **Fork or clone this repository**
+
+2. **Push to your GitHub repository:**
+```bash
+git remote add origin git@github.com:YOUR_USERNAME/boxing-timer.git
+git push -u origin main
+```
+
+3. **Enable GitHub Pages:**
+   - Go to your repository on GitHub
+   - Click **Settings** → **Pages**
+   - Under "Source", select **Deploy from a branch**
+   - Select branch: **main** and folder: **/ (root)**
+   - Click **Save**
+
+4. **Access your site:**
+   - Your timer will be live at: `https://YOUR_USERNAME.github.io/boxing-timer/`
+   - It may take a few minutes for the first deployment
+
+No build process needed - GitHub Pages serves the static files directly!
+
+### Docker Port Configuration
 
 The default port mapping is `8080:80`. To use a different host port, modify:
 
